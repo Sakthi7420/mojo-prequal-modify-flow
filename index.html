@@ -1881,8 +1881,8 @@ const field=(l,v='',o={})=>{
  return `<div class="fld ${o.full?'full':''}"><label>${l}</label>${ctl}${o.err?`<p class="ferr">${o.err}</p>`:''}${o.hint?`<small>${o.hint}</small>`:''}</div>`};
 
 /* charts */
-function lineChart(data,labels,color='var(--color-accent)',h=190){
- const w=520,p=28,mx=Math.max(...data,1)*1.15,n=data.length;
+function lineChart(data,labels,color='var(--color-accent)',h=190,w=520){
+ const p=28,mx=Math.max(...data,1)*1.15,n=data.length;
  const x=i=>p+i*(w-p*2)/(n-1),y=v=>h-24-(v/mx)*(h-44);
  const pts=data.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
  let g='';for(let i=0;i<=4;i++){const yy=h-24-i*(h-44)/4;g+=`<line class="ch-grid" x1="${p}" x2="${w-p}" y1="${yy}" y2="${yy}"/><text class="ch-axis" x="${p-8}" y="${yy+4}" text-anchor="end">${Math.round(mx*i/4)}</text>`}
@@ -1917,7 +1917,7 @@ const P={};
 /* ---- Dashboards ---- */
 P.mojoDash=()=>head('Platform Dashboard','','<button class="btn" data-go="mojo-queue">'+I('shield','sm')+' Review Queue</button>')+
  `<div class="grid g4">${stat('Companies','47','','bldg','','mojo-companies')+stat('Active subscriptions','31','','shield','','mojo-companies')+stat('Pending reviews','3','','flag','','mojo-queue')+stat('Submissions (30d)','128','','trend','','mojo-companies')}</div>
- <div class="grid g21 mt">${card('Companies onboarded',lineChart([3,5,4,8,7,12],['May','Jun','Jul','Aug','Sep','Oct'],'var(--color-accent)'))}</div>
+ <div class="mt">${card('Companies onboarded',lineChart([3,5,4,8,7,12],['May','Jun','Jul','Aug','Sep','Oct'],'var(--color-accent)',230,1100))}</div>
  ${card('Recently joined companies',`<table><thead><tr><th>Company</th><th>Location</th><th>Joined</th></tr></thead><tbody>${MOJO_COS.slice(-4).reverse().map(c=>`<tr class="click" data-go="mojo-company/${encodeURIComponent(c.n)}"><td><div class="cell">${avt(c.n)}<b>${c.n}</b></div></td><td class="muted">${c.loc}</td><td class="muted">${c.since}</td></tr>`).join('')}</tbody></table>`,'',true).replace('class="card"','class="card mt"')}`;
 
 /* ---- Projects ---- */
