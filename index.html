@@ -2933,22 +2933,19 @@ Object.assign(ACT,{
  },
  addcompany:()=>{F.ac=null;go('company-new')},
  acsave:()=>{
-  const a=F.ac;if(!a)return;a.tried=1;const er=acValidate(a),name=(a.name||'').trim(),email=(a.email||'').trim().toLowerCase(),pd=a.pay==='paid',pl=acPlan(a);
+  const a=F.ac;if(!a)return;a.tried=1;const er=acValidate(a),name=(a.name||'').trim(),email=(a.email||'').trim().toLowerCase(),pd=true,pl=acPlan(a);
   a.err=er;
   if(Object.keys(er).length){rerender();return}
   const co=name,adminName=(a.admin||'').trim()||'Company Admin',type='owner';
   const temp='Pq-'+Math.random().toString(36).slice(2,8)+Math.floor(10+Math.random()*89);
   const key='ws'+Date.now();
-  const ownerKey=a.by?Object.keys(WS).find(k=>WS[k].type!=='mojo'&&WS[k].name===a.by):null;
   const loc=(a.loc||'').trim()||'—';
-  WS[key]={name:co,sub:'Company, New workspace',type,seed:()=>{const d=blankData(co,adminName,email,[]);if(a.by)d.OWNERS.push({n:a.by,loc:(MOJO_COS.find(c=>c.n===a.by)||{}).loc||'—',proj:[],since:new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'}),stat:'Active'});return d}};
+  WS[key]={name:co,sub:'Company, New workspace',type,seed:()=>{const d=blankData(co,adminName,email,[]);return d}};
   ACCOUNTS[email]={email,role:type,name:adminName,phone:'',title:'',pass:temp,notif:{assign:true,review:true,invite:true,expire:true},memberships:[{ws:key,ur:'admin'}],mustReset:{company:co,type}};
-  const rec={n:co,t:'company',loc,users:1,proj:0,sub:pd?'Active':'None',since:new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'}),invBy:a.by||'',pending:{email,name:adminName,temp,token:Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,12),sent:nowStamp()}};
-  if(pd)rec.pay={months:pl.months,amount:+a.amount,method:a.method,ref:(a.ref||'').trim(),paidOn:a.paidOn,start:a.start,end:isoD(new Date(pl.end)),by:MOJO_ACTOR,at:nowStamp(),note:(a.note||'').trim()};
-  if(ownerKey){const d=wsData(ownerKey);d.TRADES.push(mkTr(co,'Vendor',null,'Pending',[],false,'—'))}
-  if(a.by&&pd)RENEW[a.by+'|'+co]={paid:new Date(a.paidOn+'T00:00:00').getTime(),renew:pl.end,notified:null};
+  const rec={n:co,t:'company',loc,users:1,proj:0,sub:pd?'Active':'None',since:new Date().toLocaleDateString('en-US',{month:'short',year:'numeric'}),invBy:'',pending:{email,name:adminName,temp,token:Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,12),sent:nowStamp()}};
+  if(pd)rec.pay={months:pl.months,invoice:a.invoice||null,paidOn:a.paidOn,start:a.start,end:isoD(new Date(pl.end)),by:MOJO_ACTOR,at:nowStamp(),note:(a.note||'').trim()};
   MOJO_COS.unshift(rec);
-  ACTIVITY.unshift({t:nowStamp(),cat:'Company',actor:MOJO_ACTOR,co,msg:'Created company'+(a.by?', invited by '+a.by:'')+(pd?', recorded manual payment of '+money(+a.amount)+' ('+a.method+')':'')+', emailed sign-in link to '+email});
+  ACTIVITY.unshift({t:nowStamp(),cat:'Company',actor:MOJO_ACTOR,co,msg:'Created company'+(pd?', recorded manual payment (plan '+dlong(pl.start)+' to '+dlong(pl.end)+')':'')+', emailed sign-in link to '+email});
   F.ac=null;go('mojo-companies');showInviteEmail(rec);
  },
  mclear:e=>{
@@ -3785,7 +3782,7 @@ P['mojo-company']=(n)=>{
   ${card('Key people',pp.length?`<div class="pgrid">${pp.slice(0,3).map(x=>pchip({...x,co:c.n},x.title)).join('')}</div>`:'<div class="muted sm">No contacts on file.</div>',team.length?`<a class="btn sm" data-act="tab" data-k="mc3" data-v="team">Team</a>`:'')}
  </div><div class="grid" style="gap:16px;align-content:start">
   ${card('Contact',(()=>{const pr=mojoProfile(c);return `<div class="kv" style="grid-template-columns:90px 1fr"><small>Primary</small><div>${pr.pn?esc(pr.pn.n):'—'}</div><small>Email</small><div>${pr.pn?esc(pr.pn.email):'—'}</div><small>Phone</small><div>${esc(pr.info[1][1]||'—')}</div><small>Address</small><div>${esc(pr.info[0][1]||'—')}</div></div>`})(),`<a class="btn sm" data-act="tab" data-k="mc3" data-v="profile">Full profile</a>`)}
-  ${card('Payment & plan',PL?`<div class="kv" style="grid-template-columns:110px 1fr">${PL.pay?`<small>Recorded</small><div>Manual payment, by ${esc(PL.pay.by)}<br><small class="muted">${esc(PL.pay.at)}</small></div><small>Plan</small><div>Annual, 12 months</div><small>Amount</small><div>${money(PL.pay.amount)}</div><small>Method</small><div>${esc(PL.pay.method)}${PL.pay.ref?'<br><small class="muted">Ref '+esc(PL.pay.ref)+'</small>':''}</div><small>Paid on</small><div>${dlong(PL.r.paid)}</div><small>Plan start</small><div>${dlong(PL.start)}</div><small>Plan end</small><div>${dlong(PL.r.renew)} ${rnBadge(PL.s)}</div>${PL.pay.note?'<small>Note</small><div>'+esc(PL.pay.note)+'</div>':''}`:`<small>Source</small><div>Connection with ${esc(PL.via)}</div><small>Last paid</small><div>${dlong(PL.r.paid)}</div><small>Plan end</small><div>${dlong(PL.r.renew)} ${rnBadge(PL.s)}</div>`}</div>`:'<div class="muted sm">No payment on record. This company has not been invited as a connection and has no manual payment.</div>')}
+  ${card('Payment & plan',PL?`<div class="kv" style="grid-template-columns:110px 1fr">${PL.pay?`<small>Recorded</small><div>Manual payment, by ${esc(PL.pay.by)}<br><small class="muted">${esc(PL.pay.at)}</small></div><small>Plan</small><div>Annual, 12 months</div><small>Paid on</small><div>${dlong(PL.r.paid)}</div><small>Plan start</small><div>${dlong(PL.start)}</div><small>Plan end</small><div>${dlong(PL.r.renew)} ${rnBadge(PL.s)}</div>${PL.pay.note?'<small>Notes</small><div>'+esc(PL.pay.note)+'</div>':''}${PL.pay.invoice?'<small>Invoice</small><div><a class="colink" data-act="dlinv" data-v="'+esc(c.n)+'">'+I('file','sm')+' '+esc(PL.pay.invoice.n)+'</a></div>':''}`:`<small>Source</small><div>Connection with ${esc(PL.via)}</div><small>Last paid</small><div>${dlong(PL.r.paid)}</div><small>Plan end</small><div>${dlong(PL.r.renew)} ${rnBadge(PL.s)}</div>`}</div>`:'<div class="muted sm">No payment on record. This company has not been invited as a connection and has no manual payment.</div>')}
   ${card('Account',`<div class="kv"><small>Type</small><div>${typeLbl(c.t)}</div><small>Location</small><div>${esc(c.loc)}</div><small>Plan</small><div>${badge(c.sub)}</div><small>Users</small><div>${team.length}</div><small>Projects</small><div>${nProj}${active?', '+active+' active':''}</div>${M.own&&M.own.emr!==undefined?`<small>EMR</small><div>${emrB(M.own.emr)}</div>`:''}<small>Connections</small><div>${MC.count}</div></div>`)}
   ${card('Recent activity',act.length?`<div class="tl">${act.slice(0,3).map(a=>`<div><div class="sm">${esc(a.msg)}</div><small class="muted">${esc(a.actor)}, ${a.t}</small></div>`).join('')}</div>`:'<div class="muted sm">No recent activity.</div>')}
  </div></div>`;
@@ -3807,10 +3804,8 @@ const acValidate=a=>{const er={};
   else if(MOJO_COS.some(c=>c.n.toLowerCase()===name.toLowerCase()))er.name='A company with this name already exists';
   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))er.email='Enter a valid admin email';
   else if(ACCOUNTS[email])er.email='A user with this email already exists';
-  const pd=a.pay==='paid',pl=acPlan(a);
+  const pd=true,pl=acPlan(a);
   if(pd){
-   if(!(+a.amount>0))er.amount='Enter the amount received';
-   if(!a.method)er.method='Choose how it was paid';
    if(!a.paidOn)er.paidOn='Enter the payment date';
    if(!a.start)er.start='Enter the plan start date';
    else if(pl.end<=pl.start)er.end='End date must be after the start date';
@@ -3820,26 +3815,20 @@ const acValidate=a=>{const er={};
 const PAY_METHODS=['Bank transfer','Cheque','Cash','Card (offline)','Other'];
 P['company-new']=()=>{
  if(S.role!=='mojo')return '';
- if(!F.ac)F.ac={name:'',loc:'',email:'',admin:'',by:'',pay:'paid',months:'12',amount:'',method:'',ref:'',paidOn:isoD(new Date()),start:isoD(new Date()),end:'',note:'',err:{}};
- const a=F.ac,er=a.tried?acValidate(a):{},pl=acPlan(a),pd=a.pay==='paid';
+ if(!F.ac)F.ac={name:'',loc:'',email:'',admin:'',pay:'paid',months:'12',invoice:null,paidOn:isoD(new Date()),start:isoD(new Date()),end:'',note:'',err:{}};
+ const a=F.ac,er=a.tried?acValidate(a):{},pl=acPlan(a);
  const pf=(l,body,e,req)=>`<div class="fld"><label>${l}${req?reqI:''}</label>${body}${ferr(e)}</div>`;
- const owners=[{v:'',l:'No one, added directly by Mojo',sub:'Not invited by a company'},...MOJO_COS.map(c=>({v:c.n,l:c.n,sub:c.loc}))];
- const seg=(k,v,l)=>`<a class="${a.pay===v?'on':''}" data-act="acpay" data-v="${v}">${l}</a>`;
- const range=pd&&!isNaN(pl.start)&&!isNaN(pl.end)&&pl.end>pl.start?`<div class="banner info" style="margin-top:4px">${I('clock')}<div class="sm">Plan runs <b>${dlong(pl.start)}</b> to <b>${dlong(pl.end)}</b>. Renewal is due on the end date.</div></div>`:'';
- return head('Add company','Create the account, and record any payment you received for it','',crumb(['Companies','mojo-companies'],['Add company']))+
- `<div class="grid g21" style="align-items:start"><div class="grid" style="gap:16px">
-  ${card('Company',`<div class="form1">${pf('Company name',bin('ac.name','',{err:er.name}),er.name,1)}${pf('Location',bin('ac.loc','City, ST'))}${pf('Admin email',bin('ac.email','admin@company.com',{type:'email',err:er.email}),er.email,1)}${pf('Admin full name',bin('ac.admin'))}</div>`)}
-  ${card('How they joined',`<div class="form1">${pf('Invited by',dd('ac-by','ac.by',owners,{ph:'Choose a company'}))}<div class="muted sm">If an owner invited this company, the connection is added to that owner's Connections with the payment dates below.</div></div>`)}
-  ${card('Payment',`<div class="form1"><div class="fld"><label>Payment status</label><div class="seg">${seg('pay','paid','Paid manually')}${seg('pay','unpaid','Not paid yet')}</div></div>
-   ${pd?`<div class="grid g2" style="gap:14px"><div>${pf('Amount received',bin('ac.amount','0.00',{type:'number',err:er.amount}),er.amount,1)}</div>
-   <div>${pf('Payment method',dd('ac-method','ac.method',PAY_METHODS.map(m=>({v:m,l:m})),{ph:'Choose a method',plain:1,err:er.method}),er.method,1)}</div><div>${pf('Reference no.',bin('ac.ref','Cheque or transfer number'))}</div>
-   <div>${pf('Paid on',bin('ac.paidOn','',{type:'date',err:er.paidOn}),er.paidOn,1)}</div>
-   <div>${pf('Plan start',bin('ac.start','',{type:'date',rr:'focus',err:er.start}),er.start,1)}</div><div>${pf('Plan end',bin('ac.end','',{type:'date',rr:'focus',err:er.end}).replace('value=""','value="'+(a.end||(isNaN(pl.end)?'':isoD(new Date(pl.end))))+'"'),er.end)}</div></div>${range}
-   <div class="fld"><label>Note <span class="muted fw">(optional)</span></label>${bta('ac.note','Anything the team should know about this payment',2)}</div>`:`<div class="banner" style="margin:0">${I('alert')}<div class="sm">The company is created without a plan. You can record a payment later.</div></div>`}</div>`)}
-  <div class="row" style="gap:8px;justify-content:flex-end"><a class="btn" data-go="mojo-companies">Cancel</a><a class="btn p" data-act="acsave">${I('send','sm')} Create company</a></div>
- </div><div class="grid" style="gap:16px;align-content:start">${card('What happens next',`<div class="tl"><div><b class="sm">Account created</b><br><small class="muted">The admin gets a sign-in link and temporary credentials by email.</small></div><div><b class="sm">Connection added</b><br><small class="muted">If an owner invited them, they appear in that owner's Connections.</small></div><div><b class="sm">Renewal tracked</b><br><small class="muted">The plan end date becomes the renewal date. The owner can notify them to renew when it is close.</small></div></div>`)}</div></div>`;
+ const endV=a.end||(isNaN(pl.end)?'':isoD(new Date(pl.end)));
+ const range=!isNaN(pl.start)&&!isNaN(pl.end)&&pl.end>pl.start?`<div class="banner info" style="margin:0">${I('clock')}<div class="sm">Plan runs <b>${dlong(pl.start)}</b> to <b>${dlong(pl.end)}</b>. Renewal is due on the end date.</div></div>`:'';
+ const inv=a.invoice?`<div class="file row-card"><div class="fi">PDF</div><div style="min-width:0;flex:1"><b class="sm">${esc(a.invoice.n)}</b><div class="muted sm">${fmtSize(a.invoice.size)}</div></div><a class="btn g sm" data-act="acinvdel" aria-label="Remove invoice">${I('x','sm')}</a></div>`:`<label class="drop" style="display:block"><input type="file" accept="application/pdf,.pdf" data-change="acinv" style="display:none">${I('upload')}<div class="fw" style="margin-top:6px">Drop a PDF or click to browse</div></label>`;
+ return head('Add company','Create the account and record the payment you received. The company shows as added by Mojo admin.','<a class="btn" data-go="mojo-companies">Cancel</a><a class="btn p" data-act="acsave">'+I('send','sm')+' Create company</a>',crumb(['Companies','mojo-companies'],['Add company']))+
+ `<div class="grid" style="gap:16px">
+  ${card('Company',`<div class="grid g2" style="gap:16px">${pf('Company name',bin('ac.name','',{err:er.name}),er.name,1)}${pf('Location',bin('ac.loc','City, ST'))}${pf('Admin email',bin('ac.email','admin@company.com',{type:'email',err:er.email}),er.email,1)}${pf('Admin full name',bin('ac.admin'))}</div>`)}
+  ${card('Payment',`<div style="display:grid;gap:16px"><div class="grid g3" style="gap:16px">${pf('Paid on',bin('ac.paidOn','',{type:'date',err:er.paidOn}),er.paidOn,1)}${pf('Plan start',bin('ac.start','',{type:'date',rr:'focus',err:er.start}),er.start,1)}${pf('Plan end',bin('ac.end','',{type:'date',rr:'focus',err:er.end}).replace('value=""','value="'+endV+'"'),er.end)}</div>${range}
+   <div class="grid g2" style="gap:16px;align-items:start"><div class="fld"><label>Notes</label>${bta('ac.note','Anything the team should know about this payment',4)}</div><div class="fld"><label>Invoice (PDF)</label>${inv}</div></div></div>`)}
+ </div>`;
 };
-Object.assign(ACT,{acpay:e=>{F.ac.pay=e.dataset.v;rerender()}});
+Object.assign(ACT,{dlinv:e=>{const c=MOJO_COS.find(x=>x.n===e.dataset.v);if(c&&c.pay&&c.pay.invoice)dl(c.pay.invoice.n,'Sample invoice for '+c.n+'. This is a UI mockup, no real file is stored.','text/plain')},acpay:e=>{F.ac.pay=e.dataset.v;rerender()},acinv:t=>{const f=(t.files||[])[0];if(!f||!F.ac)return;F.ac.invoice={n:f.name,size:f.size};rerender()},acinvdel:()=>{if(F.ac){F.ac.invoice=null;rerender()}}});
 
 /* the plan a company is on: a manual payment record wins, else the latest connection it pays for */
 function coPlan(c,k){
@@ -3862,7 +3851,7 @@ const rnBadge=s=>s==='overdue'?'<span class="b bad nodot">Overdue</span>':s==='d
 P['mojo-companies']=()=>{
  const f=S.filter.mc||'All',q=(F.mcq||'').toLowerCase();
  const list=MOJO_COS.filter(c=>(f==='All'||c.t===f)&&(c.n+' '+c.loc).toLowerCase().includes(q));
- return head('Companies','',`<a class="btn p" data-act="addcompany">${I('plus','sm')} Add company</a>`)+card('',`<div class="toolbar"><div class="search" style="width:260px;margin-left:auto;max-width:100%">${I('search','sm')}<input placeholder="Search companies" data-bind="mcq" data-rr="focus" value="${esc(F.mcq||'')}"></div></div>${list.length?`<table class="tt"><thead><tr><th>Company</th><th>How they joined</th><th>Connections</th><th>Last paid</th><th>Renewal</th><th>Awaiting review</th><th>Plan</th></tr></thead><tbody>${list.map(c=>{const aw=QUEUE.filter(x=>x.co===c.n&&!x.done).length,k=mojoConns(c.n),l=coPlan(c,k);return `<tr class="click" data-go="mojo-company/${encodeURIComponent(c.n)}"><td><div class="cell">${avt(c.n)}<div><b>${esc(c.n)}</b><small>${esc(c.loc)}</small></div></div></td><td>${(c.invBy||k.invitedBy&&k.invitedBy.co)?`<div class="sm">Invited by <b>${esc(c.invBy||k.invitedBy.co)}</b></div>`:'<div class="sm">Added by Mojo admin</div>'}<small class="muted">Since ${esc(c.since)}</small></td><td>${k.count?`<b>${k.count}</b><small class="muted" style="display:block">${k.vendors} vendor${k.vendors===1?'':'s'} · ${k.owners} owner${k.owners===1?'':'s'}</small>`:'<span class="muted">None</span>'}</td><td>${l?`<span class="sm">${dlong(l.r.paid)}</span><small class="muted" style="display:block">${l.pay?esc(l.pay.method)+(l.pay.ref?' · '+esc(l.pay.ref):''):'via '+esc(l.via)}</small>`:'<span class="muted">—</span>'}</td><td>${l?`${renewCell(l.r)}`:'<span class="muted">—</span>'}</td><td>${aw?`<span class="b warn nodot">${aw} waiting</span>`:'<span class="muted">—</span>'}</td><td>${badge(c.sub)}</td></tr>`}).join('')}</tbody></table>`:'<div class="muted" style="padding:34px;text-align:center">No companies match.</div>'}`,'',true);
+ return head('Companies','',`<a class="btn p" data-act="addcompany">${I('plus','sm')} Add company</a>`)+card('',`<div class="toolbar"><div class="search" style="width:260px;margin-left:auto;max-width:100%">${I('search','sm')}<input placeholder="Search companies" data-bind="mcq" data-rr="focus" value="${esc(F.mcq||'')}"></div></div>${list.length?`<table class="tt"><thead><tr><th>Company</th><th>How they joined</th><th>Connections</th><th>Last paid</th><th>Renewal</th><th>Awaiting review</th><th>Plan</th></tr></thead><tbody>${list.map(c=>{const aw=QUEUE.filter(x=>x.co===c.n&&!x.done).length,k=mojoConns(c.n),l=coPlan(c,k);return `<tr class="click" data-go="mojo-company/${encodeURIComponent(c.n)}"><td><div class="cell">${avt(c.n)}<div><b>${esc(c.n)}</b><small>${esc(c.loc)}</small></div></div></td><td>${(c.invBy||k.invitedBy&&k.invitedBy.co)?`<div class="sm">Invited by <b>${esc(c.invBy||k.invitedBy.co)}</b></div>`:'<div class="sm">Added by Mojo admin</div>'}<small class="muted">Since ${esc(c.since)}</small></td><td>${k.count?`<b>${k.count}</b><small class="muted" style="display:block">${k.vendors} vendor${k.vendors===1?'':'s'} · ${k.owners} owner${k.owners===1?'':'s'}</small>`:'<span class="muted">None</span>'}</td><td>${l?`<span class="sm">${dlong(l.r.paid)}</span><small class="muted" style="display:block">${l.pay?'Manual payment':'via '+esc(l.via)}</small>`:'<span class="muted">—</span>'}</td><td>${l?`${renewCell(l.r)}`:'<span class="muted">—</span>'}</td><td>${aw?`<span class="b warn nodot">${aw} waiting</span>`:'<span class="muted">—</span>'}</td><td>${badge(c.sub)}</td></tr>`}).join('')}</tbody></table>`:'<div class="muted" style="padding:34px;text-align:center">No companies match.</div>'}`,'',true);
 };
 
 /* ---- Assignments: filter chips, due chips, links ---- */
