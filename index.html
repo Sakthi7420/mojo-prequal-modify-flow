@@ -1937,7 +1937,7 @@ function gauge(score,label,big=false){
 const NAV={
  owner:[['dashboard','Home','home'],['Workspace'],['projects','Projects','folder'],['my-assign','Assignments','swap'],['invite','Invitations','send'],['Forms & Documentation'],['questionnaires','Questionnaires','clip'],['bank','Question Bank','db'],['docs','Document Library','file'],['Organization'],['org','Company','bldg'],['team','People','users'],['connections',TERM.connections,'link'],['activity','Activity','list']],
  trade:[['dashboard','Home','home'],['Workspace'],['my-assign','Assignments','swap',3],['projects','Projects','folder'],['connections',TERM.connections,'link'],['Forms & Documentation'],['docs','Document Library','file'],['Organization'],['org','Company','bldg'],['team','People','users'],['activity','Activity','list']],
- mojo:[['dashboard','Home','home'],['Workspace'],['mojo-companies','Companies','bldg'],['mojo-queue','Review Queue','shield',3],['Forms & Documentation'],['mojo-bank','Question Bank','db'],['Organization'],['mojo-activity','Activity Log','list']]
+ mojo:[['dashboard','Home','home'],['Workspace'],['mojo-companies','Companies','bldg'],['mojo-queue','Review Queue','shield',3],['mojo-feedback','Feedback','msg'],['Forms & Documentation'],['mojo-bank','Question Bank','db'],['Organization'],['mojo-activity','Activity Log','list']]
 };
 /* ============ PAGES ============ */
 const P={};
@@ -2214,7 +2214,7 @@ const expSoon=()=>DOCS.filter(d=>{const n=daysTo(d.exp);return n!==null&&n<=90})
 const myAssign=()=>ASSIGN.filter(a=>a.co===meName());
 const toReview=()=>ASSIGN.filter(a=>a.co!==meName());
 const OPEN_ST=['Pending','In progress','Needs more info'];
-const navCnt=k=>k==='projects'?SUBS.filter(s=>['Submitted','Under review'].includes(s.status)).length:k==='q-assignments'?ASSIGN.filter(a=>a.status==='Submitted'&&a.co!==meName()).length:k==='my-assign'?myAssign().filter(a=>OPEN_ST.includes(a.status)).length+0:k==='mojo-queue'?QUEUE.filter(q=>!q.done).length:k==='connections'?renewAttention():0;
+const navCnt=k=>k==='projects'?SUBS.filter(s=>['Submitted','Under review'].includes(s.status)).length:k==='q-assignments'?ASSIGN.filter(a=>a.status==='Submitted'&&a.co!==meName()).length:k==='my-assign'?myAssign().filter(a=>OPEN_ST.includes(a.status)).length+0:k==='mojo-queue'?QUEUE.filter(q=>!q.done).length:k==='mojo-feedback'?fbNew():k==='connections'?renewAttention():0;
 const fmtSize=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const extOf=n=>{const e=(n.split('.').pop()||'').toUpperCase();return /^DOC/.test(e)?'DOC':e.slice(0,3)};
 const shortDate=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'2-digit'});
@@ -3933,7 +3933,7 @@ function trail(r,a){
   case 'respond':{const x=ASSIGN.find(y=>y.id===a)||myAssign()[0],lbl=x?x.q:'Respond';return true?[H,['Assignments','my-assign'],['Assigned to me','my-assign'],[lbl]]:[H,['Assignments','my-assign'],[lbl]]}
   case 'account':return [H,['My account']];
   case 'notifications':return [H,['Notifications']];
-  case 'activity':case 'mojo-companies':case 'mojo-bank':case 'mojo-queue':case 'mojo-activity':return [H,[navLbl(r)||r]];
+  case 'activity':case 'mojo-companies':case 'mojo-bank':case 'mojo-queue':case 'mojo-activity':case 'mojo-feedback':return [H,[navLbl(r)||r]];
   case 'mojo-history':return [H,sect('mojo-queue'),['Review history']];
   case 'mojo-company':return [H,sect('mojo-companies'),...tabCrumb('mc3',[a||'—','mojo-company/'+encodeURIComponent(a||'')])];
  }
@@ -5530,13 +5530,33 @@ function fbClick(e){
  else if(a==='back'){FB.step='pick'}
  else if(a==='send'){
   const c=FB_CATS.find(x=>x[0]===FB.cat);
-  FEEDBACK.unshift({id:'fb'+Date.now(),type:c[2],text:FB.text.trim(),canContact:FB.reach,page:(location.hash||'#/dashboard').slice(2),user:CUR.name,email:CUR.email||'',company:typeof meName==='function'?meName():'',at:nowStamp()});
+  FEEDBACK.unshift({id:'fb'+Date.now(),type:c[2],text:FB.text.trim(),canContact:FB.reach,page:(location.hash||'#/dashboard').slice(2),user:CUR.name,email:CUR.email||'',company:typeof meName==='function'?meName():'',at:nowStamp(),status:'New'});
   FB.step='thanks';
  }
  fbDraw();
  if(a==='cat'){const t=document.getElementById('fbtxt');if(t)t.focus()}
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&FB.open){FB.open=false;fbDraw()}});
+/* ===== Mojo admin: Feedback inbox ===== */
+FEEDBACK.push(
+ {id:'fb-s1',type:'isn’t working right',text:'The Save button on the project form did nothing the first time I clicked it.',canContact:true,page:'project-new',user:'Daniel Ortiz',email:'daniel.ortiz@ironbridge.com',company:'Ironbridge Construction',at:'2026-12-18 16:05',status:'New'},
+ {id:'fb-s2',type:'is confusing',text:'I could not tell the difference between "Assigned to me" and "Sent to vendors".',canContact:true,page:'my-assign',user:'Priya Raman',email:'priya.raman@apexelectrical.com',company:'Apex Electrical',at:'2026-12-17 11:40',status:'New'},
+ {id:'fb-s3',type:'could be better',text:'Would love to filter the questionnaires list by due date.',canContact:false,page:'questionnaires',user:'Sarah Whitman',email:'sarah.w@meridian.com',company:'Meridian Development',at:'2026-12-15 09:12',status:'Reviewed'},
+ {id:'fb-s4',type:'is working really well',text:'The renewal reminders are exactly what we needed.',canContact:true,page:'connections',user:'Owen Park',email:'owen.p@apexlv.com',company:'Apex Low Voltage',at:'2026-12-14 14:30',status:'Reviewed'}
+);
+const fbNew=()=>FEEDBACK.filter(x=>(x.status||'New')==='New').length;
+const FB_TONE={'isn’t working right':'bad','is working really well':'ok','could be better':'brand','is confusing':'warn'};
+P['mojo-feedback']=()=>{
+ const f=S.filter.fbk||'All',q=(F.fbq||'').toLowerCase();
+ const opts=[['All','All types'],...FB_CATS.map(c=>[c[2],c[2]])];
+ const list=FEEDBACK.filter(x=>(f==='All'||x.type===f)&&(x.text+' '+x.user+' '+x.company+' '+x.page).toLowerCase().includes(q));
+ const pg=x=>{const r=(x.page||'').split('/')[0];return navLbl(r)||(r.charAt(0).toUpperCase()+r.slice(1).replace(/-/g,' '))||'Home'};
+ return head('Feedback',fbNew()?fbNew()+' new from company users':'Everything has been reviewed','')+
+ card('',`<div class="toolbar tfbar"><div class="tfgroup">${fsel('Type','filter','fbk',opts,f)}</div><div class="search">${I('search','sm')}<input placeholder="Search feedback" aria-label="Search feedback" data-bind="fbq" data-rr="focus" value="${esc(F.fbq||'')}"></div></div>
+ ${list.length?`<table class="tt"><thead><tr><th>Feedback</th><th>Page</th><th>From</th><th>Date</th><th>Status</th><th></th></tr></thead><tbody>${list.map(x=>`<tr><td style="max-width:360px"><span class="b ${FB_TONE[x.type]||'mute'} nodot">${esc(x.type)}</span><div style="margin-top:6px">${x.text?esc(x.text):'<span class="muted">No details given</span>'}</div></td><td>${esc(pg(x))}</td><td><div class="cell">${avt(x.company||x.user)}<div><b>${esc(x.user)}</b><small>${esc(x.company)}</small>${x.canContact?`<small style="display:block"><a class="colink" href="mailto:${esc(x.email)}">${esc(x.email)}</a></small>`:'<small class="muted" style="display:block">Asked not to be contacted</small>'}</div></div></td><td class="muted" style="white-space:nowrap">${esc(x.at)}</td><td>${(x.status||'New')==='New'?'<span class="b warn nodot">New</span>':'<span class="b ok nodot">Reviewed</span>'}</td><td class="ta-r">${(x.status||'New')==='New'?`<a class="btn sm" data-act="fbreview" data-v="${esc(x.id)}">${I('check','sm')} Mark reviewed</a>`:''}</td></tr>`).join('')}</tbody></table>`:emptyState('No feedback yet','Feedback company users send from inside the app shows up here.','','')}`,'',true);
+};
+Object.assign(ACT,{fbreview:e=>{const x=FEEDBACK.find(y=>y.id===e.dataset.v);if(x){x.status='Reviewed';rerender();toast('Marked as reviewed')}}});
+
 (()=>{const _r=render,_rr=rerender;render=function(){_r.apply(this,arguments);fbSync()};rerender=function(){_rr.apply(this,arguments);fbSync()}})();
 
 applyTheme();
